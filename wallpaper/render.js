@@ -1,0 +1,3 @@
+// node render.js -> PNG wallpapers next to this file
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+(async () => { const b = await chromium.launch(); await Promise.all([['phone', 1440, 3120], ['desktop', 3840, 2160]].map(async ([n, w, h]) => { const p = await b.newPage(); p.on('pageerror', e => { console.error(n, e); process.exitCode = 1; }); await p.goto(`file://${path.join(__dirname, 'index.html')}?w=${w}&h=${h}`, { timeout: 100000 }); fs.writeFileSync(path.join(__dirname, `wizard-castle-${n}.png`), Buffer.from(await p.evaluate(() => art.toDataURL('image/png').split(',')[1]), 'base64')); })); await b.close(); })();
