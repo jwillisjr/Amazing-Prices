@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trading desk: paper account</title>
+<style>
+:root{color-scheme:dark;--bg:#07090c;--card:#0d1218;--line:#1d2630;--ink:#eef2f5;--mute:#93a0ab;--c0:#00a888;--c1:#e76624;--c2:#338ced}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 480px at 50% -80px,#0c2b28,transparent),var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:28px 16px 60px}h1{font-size:26px;margin:0;letter-spacing:-.02em}h2{font-size:17px;margin:0 0 4px}p{margin:0;color:var(--mute)}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:20px}.pill{border:1px solid var(--c0);border-radius:99px;padding:4px 12px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;min-width:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.big{font-size:42px;font-weight:700;letter-spacing:-.03em;line-height:1.15}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}th{font-weight:500;color:var(--mute);text-align:right;padding:6px 0 6px 10px;vertical-align:bottom}
+td{text-align:right;padding:7px 0 7px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}.scroll{overflow-x:auto}
+.k{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}.leg{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}.seg button{font:inherit;font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}.seg [aria-pressed=true]{color:var(--ink);border-color:var(--c0)}
+.plot{position:relative;touch-action:pan-y}svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mute);font-size:12px}.tip{position:absolute;top:0;pointer-events:none;background:#141b23;border:1px solid #2b3743;border-radius:8px;padding:8px 10px;font-size:13px;white-space:nowrap;display:none}
+</style>
+<main><div class="top"><div><h1>Trading desk</h1><p>Fake money only. Not connected to any broker.</p></div><span class="pill" id="status"></span></div>
+<div class="grid"><section class="card"><h2>Paper account</h2><div class="big" id="eq"></div><p id="eqs"></p><table id="acct"></table></section>
+<section class="card"><h2>Positions and next orders</h2><p>Share of the account</p><table id="pos"></table></section></div>
+<section class="card" id="logc"><h2>Latest activity</h2><table id="log"></table></section>
+<section class="card"><h2 id="verdict"></h2><p>Backtest on real prices, after estimated fees and slippage, before tax. $100,000 at the start of the period.</p>
+<div class="seg" id="seg"></div><div class="leg" id="leg"></div><div class="plot" id="p1"></div><h2 style="margin-top:22px">Drop from the previous high</h2><div class="plot" id="p2"></div>
+<div class="scroll"><table id="tab"></table></div></section>
+<div class="grid"><section class="card"><h2>Year by year</h2><div class="scroll"><table id="yr"></table></div></section>
+<section class="card"><h2>Does it survive changes?</h2><p>Same backtest, one thing altered. Whole period.</p><table id="sens"></table></section></div>
+<section class="card"><h2>Read this before trusting it</h2><p>Bitcoin and Ethereum were picked knowing they went up, and they supply a large part of the return. "Same mix, just held" benefits from that even more. The stock list is the Dow 30 from January 2015, so it avoids that problem. Past results do not predict future ones. This is an experiment, not financial advice.</p></section></main>
+<script>
+const D=/*DATA*/null,$=i=>document.getElementById(i),N=Object.keys(D.curves),pc=(v,d=1)=>(v<0?'−':'')+Math.abs(v*100).toFixed(d)+'%',usd=v=>'$'+Math.round(v).toLocaleString('en-US'),P=D.paper;
+const row=(c,h)=>'<tr>'+c.map(x=>h?`<th scope="col">${x}</th>`:`<td>${x}</td>`).join('')+'</tr>',key=i=>`<span class="k" style="background:var(--c${i})"></span>`;
+$('status').textContent=P.status;$('eq').textContent=usd(P.equity);$('eqs').textContent=P.history.length<2?`Opened ${P.started}. First orders fill at the next session's close.`:`${pc(P.equity/P.start-1,2)} since ${P.started}, updated ${P.last}`;
+$('acct').innerHTML=row(['Cash',usd(P.cash)])+row(['Invested',usd(P.equity-P.cash)])+row(['Fees paid',usd(P.fees)])+row(['Sessions traded',P.history.length-1]);
+$('pos').innerHTML=row(['Asset','Type','Now','Target'],1)+(P.rows.map(r=>row([r[0],r[1],pc(r[2]),pc(r[3])])).join('')||row(['All cash','','',''] ));
+P.log.length?$('log').innerHTML=row(['Date','Action','Asset','Amount'],1)+P.log.map(l=>row([l[0],l[1],l[2],l[3]?usd(l[3]):''])).join(''):$('logc').remove();
+$('leg').innerHTML=N.map((n,i)=>`<span>${key(i)}${n}</span>`).join('');
+$('yr').innerHTML=row(['Year',...N.map((n,i)=>key(i)+['Algorithm','Same mix','S&amp;P 500'][i])],1)+Object.entries(D.years).reverse().map(([y,v])=>row([y,...N.map(n=>pc(v[n]))])).join('');
+$('sens').innerHTML=row(['Version','Per year','Worst drop'],1)+Object.entries(D.sens).map(([k,s])=>row([k,pc(s.cagr),pc(s.maxdd)])).join('');
+let per='Whole period';const hi=D.dates.findIndex(d=>d>=D.holdout);
+function chart(el,dates,ser,log,fmt){const W=el.clientWidth,H=log?300:170,L=52,R=8,T=12,B=26,f=log?Math.log:x=>x,all=ser.flat(),lo=f(Math.min(...all)*(log?.95:1.05)),top=log?f(Math.max(...all)*1.05):0,x=i=>L+(W-L-R)*i/(dates.length-1),y=v=>T+(H-T-B)*(1-(f(v)-lo)/(top-lo));
+ const tk=log?[5e4,75e3,1e5,15e4,2e5,3e5,5e5,1e6,15e5].filter(v=>f(v)>=lo&&f(v)<=top).filter((v,i,a)=>!i||y(a[i-1])-y(v)>18):[0,-.1,-.2,-.3].filter(v=>v>=lo);let s='';tk.forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#1d2630"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${log?(v>=1e6?'$'+v/1e6+'M':'$'+v/1e3+'k'):pc(v,0)}</text>`);
+ let last=-99;dates.forEach((d,i)=>{if(i&&d.slice(0,4)!=dates[i-1].slice(0,4)&&x(i)-last>56&&x(i)<W-30){last=x(i);s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${d.slice(0,4)}</text>`}});
+ [2,1,0].forEach(k=>{const p=ser[k].map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');s+=`<polyline points="${p}" fill="none" stroke="var(--c${k})" stroke-width="2" stroke-linejoin="round" ${k?'':'style="filter:drop-shadow(0 0 7px #00a888)"'}/>`});
+ el.innerHTML=`<svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${log?'Account value':'Drop from high'} for ${N.join(', ')}. Figures are in the table below.">${s}<line class="c" y1="${T}" y2="${H-B}" stroke="#93a0ab" visibility="hidden"/></svg><div class="tip"></div>`;
+ const c=el.querySelector('.c'),t=el.querySelector('.tip');el.onpointermove=e=>{const b=el.getBoundingClientRect(),i=Math.max(0,Math.min(dates.length-1,Math.round((e.clientX-b.left-L)/(W-L-R)*(dates.length-1))));c.setAttribute('x1',x(i));c.setAttribute('x2',x(i));c.setAttribute('visibility','visible');t.innerHTML=`<b>${dates[i]}</b>`+N.map((n,k)=>`<br>${key(k)}${n}: ${fmt(ser[k][i])}`).join('');t.style.display='block';t.style.left=Math.max(0,Math.min(W-t.offsetWidth,x(i)+(x(i)>W/2?-t.offsetWidth-12:12)))+'px'};el.onpointerleave=()=>{c.setAttribute('visibility','hidden');t.style.display='none'}}
+function draw(){const a=per=='Since 2021'?hi-1:0,b=per=='2015-2020'?hi:D.dates.length,d=D.dates.slice(a,b),S=N.map(n=>{const v=D.curves[n].slice(a,b);return v.map(x=>x/v[0]*1e5)}),dd=S.map(v=>{let m=0;return v.map(x=>(m=Math.max(m,x),x/m-1))});
+ chart($('p1'),d,S,1,usd);chart($('p2'),d,dd,0,v=>pc(v));const t=N.map(n=>D.table[n][per]);
+ $('verdict').textContent=`${per}: the algorithm made ${pc(t[0].cagr)} a year, the S&P 500 ${pc(t[2].cagr)}`;
+ $('tab').innerHTML=row(['','Per year','Worst drop','Worst day','Return per unit of risk (Sharpe)'],1)+N.map((n,i)=>row([key(i)+n,pc(t[i].cagr),pc(t[i].maxdd),pc(t[i].worst),t[i].sharpe.toFixed(2)])).join('');
+ $('seg').innerHTML='';Object.keys(D.table[N[0]]).forEach(k=>{const e=document.createElement('button');e.textContent=k;e.setAttribute('aria-pressed',k==per);e.onclick=()=>{per=k;draw()};$('seg').append(e)})}
+draw();addEventListener('resize',draw);
+</script></html>
